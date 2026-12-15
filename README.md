@@ -950,3 +950,7 @@ contains the data. Same 11 pages, same measures, same visuals in both.
 - **Shadow AI needs Defender.** Without an advanced-hunting-capable identity the page renders its watchlist with nothing detected against it, which is indistinguishable from a clean estate.
 - **No per-conversation usage, people or cost.** Activity is ARG's `lastUsed` only, and Agent Builder has none. Usage, value and cost are in [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard).
 - Agent counts drift by a few rows between runs because the tenant is live.
+
+## Licence
+
+[MIT](LICENSE). Third-party media notices are in [media/Agent-Monitor-App-Explainer-NOTICES.txt](media/Agent-Monitor-App-Explainer-NOTICES.txt).
