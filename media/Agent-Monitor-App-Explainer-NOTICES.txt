@@ -3,7 +3,7 @@ Agent-Monitor app explainer: provenance and notices
 This is original explanatory narration and a recording of the Agent-Monitor
 app's interface. It does not redistribute the application source or demo bundle.
 
-App source: https://github.com/ai-datalab/Agent-Monitor
+App source: https://github.com/Keithland89/Agent-Monitor
 Source revision: e4eef015c7ef1852253d7a18f6e6ad2e0aa6ce18
 The only application change visible in the recording is the new Explainer link.
 Synthetic fixture basis: the public demo source at revision
