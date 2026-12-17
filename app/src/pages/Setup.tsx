@@ -17,12 +17,12 @@ export function DataSourcesGaps() {
   const verdicts = bars(API_COVERAGE, (r) => r.verdict)
   return (
     <>
-      <PageIntro>What the platform APIs expose, what they do not, and the gaps that still need a workaround.</PageIntro>
+      <PageIntro>API coverage is a reference, not a live connection test. Check live lane status for your deployment.</PageIntro>
       <KpiRow>
         <Kpi label="Agent 365 extras" value={int(AGENT_GAPS.filter((g) => g.status === 'Open').length)} help="Capabilities Agent 365 adds that Agent-Monitor does not cover. Agent 365 is optional." />
-        <Kpi label="APIs tested" value={int(API_COVERAGE.length)} />
-        <Kpi label="Working" value={int(API_COVERAGE.filter((r) => r.verdict === 'Working').length)} tone="licensed" />
-        <Kpi label="Blocked" value={int(API_COVERAGE.filter((r) => r.verdict === 'Blocked').length)} />
+        <Kpi label="APIs listed" value={int(API_COVERAGE.length)} />
+        <Kpi label="Supported" value={int(API_COVERAGE.filter((r) => r.verdict === 'Working').length)} tone="licensed" />
+        <Kpi label="Other APIs" value={int(API_COVERAGE.filter((r) => r.verdict !== 'Working').length)} />
         <Kpi label="Environments" value={int(ds.environments.length)} />
         <Kpi label="Total agent surface" value={int(ds.agents.length + ds.flows.length)} help="Agents plus agent flows." />
       </KpiRow>
@@ -43,9 +43,9 @@ export function DataSourcesGaps() {
             ]}
           />
         </Panel>
-        <Panel title="API investigation results" span={3}>
+        <Panel title="API coverage and requirements" span={3}>
           <DataTable
-            label="API investigation results"
+            label="API coverage and requirements"
             rows={rowsOf(API_COVERAGE, (r) => String(r.sortOrder))}
             search={(r) => `${r.source} ${r.endpoint} ${r.result}`}
             initialSort={{ key: 'order' }}
@@ -53,7 +53,7 @@ export function DataSourcesGaps() {
               { key: 'order', label: 'Source', value: (r: ApiCoverageRow) => r.sortOrder, render: (r) => r.source, width: '16%' },
               text('endpoint', 'Endpoint', (r: ApiCoverageRow) => r.endpoint, '26%'),
               text('verdict', 'Verdict', (r: ApiCoverageRow) => r.verdict),
-              text('result', 'Result', (r: ApiCoverageRow) => r.result),
+              text('result', 'Coverage', (r: ApiCoverageRow) => r.result),
               text('gives', 'What it gives', (r: ApiCoverageRow) => r.whatItGives),
             ]}
           />

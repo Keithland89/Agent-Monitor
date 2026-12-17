@@ -308,7 +308,7 @@ table Agent
 		sourceColumn: CreatedMonth
 
 	/// Active (7d) / Active (30d) / Idle (90d) / Dormant (90d+) / No usage signal.
-	/// Activity according to Power Platform usage records alone. These cover only 9.7% of Copilot Studio agents and none of Agent Builder, so prefer ActivityStatus.
+	/// Activity according to Power Platform usage records alone. Coverage varies for Copilot Studio and excludes Agent Builder. Prefer ActivityStatus.
 	column ActivityStatusUsageRecords
 		dataType: string
 		lineageTag: 281da3a7-34e7-4001-96c2-ca7f9ab79aef

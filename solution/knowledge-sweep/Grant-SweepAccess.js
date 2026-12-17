@@ -8,10 +8,8 @@
 // documented way to create one at scale is the BAP admin endpoint below, which a Power
 // Platform Administrator may call.
 //
-// It also closes a real coverage gap. Sweeping as an interactive admin failed in 92 of 525
-// environments with "the user has not been assigned any role" - the admin is present but
-// unprivileged. The application user is created with a System Administrator role, so those
-// environments become readable.
+// An interactive admin can lack a Dataverse role. The provisioned application user has
+// the System Administrator role in each selected environment.
 //
 //   node solution\knowledge-sweep\Grant-SweepAccess.js --app <clientId> [--dry-run] [--concurrency 6]
 //                                  [--limit N] [--only-agents] [--publish-manifest] [--skip-grant]

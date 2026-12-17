@@ -1,7 +1,6 @@
 // Tenant-wide sweep of real knowledge-source definitions.
 //
-// ARG carries knowledge COUNTS only - 67 distinct leaf paths under properties and not a
-// single URL among them (work/probe-knowledge-detail.js). The actual site URLs, Dataverse
+// ARG reports counts, not URLs. The actual site URLs, Dataverse
 // table names and file names live in Dataverse `botcomponents` rows of componenttype 16
 // ("Knowledge Source", confirmed against the option-set metadata), whose `data` column is
 // a small YAML document:
@@ -18,7 +17,7 @@
 // Auth: uses the signed-in Azure CLI identity by default. For unattended/scheduled runs
 // set KS_TENANT_ID / KS_CLIENT_ID / KS_CLIENT_SECRET and it switches to
 // client credentials - which is also the only way to reach environments where the
-// interactive admin holds no security role (92 of 525 here returned HTTP 403). Grant the
+// interactive admin holds no security role. Grant the
 // app access first with work\Grant-SweepAccess.js.
 
 const fs = require('fs');
@@ -261,7 +260,7 @@ function describeSource(data) {
   };
 }
 
-// A site URL is far more useful bucketed by host than as 8,000 unique strings.
+// Group site URLs by host.
 function hostOf(u) {
   if (!u) return null;
   try { return new URL(u).host; } catch { return null; }
@@ -334,10 +333,7 @@ function csvEscape(v) {
   const disc = await httpJson('https://globaldisco.crm.dynamics.com/api/discovery/v2.0/Instances', gd);
   const byEnv = new Map((disc.value || []).map(i => [(i.EnvironmentId || '').toLowerCase(), i]));
 
-  // Global discovery under-reports for an app-only identity: after granting application
-  // users to 25 environments it still listed 1, while direct reads against all 25 hosts
-  // succeeded (work\probe-grant-effect.js). So the grant manifest, not discovery, is the
-  // authoritative environment list for unattended runs.
+  // Global discovery can omit environments for app-only identities. Use the grant manifest.
   const GRANTS = path.join('data', 'sweep-access-grants.json');
   if (APP_ONLY && fs.existsSync(GRANTS)) {
     let added = 0;
@@ -389,7 +385,6 @@ function csvEscape(v) {
         const d = describeSource(c.data);
         rows.push({
           // Resource Graph names a Copilot Studio agent resource by its Dataverse botid -
-          // verified across 12 environments with 0 mismatches (work\probe-botid-agentkey.js) -
           // so the model's AgentKey is rebuilt here rather than looked up.
           AgentKey: envId.toLowerCase() + '|' + (bot.botid || '').toLowerCase(),
           EnvironmentId: envId,

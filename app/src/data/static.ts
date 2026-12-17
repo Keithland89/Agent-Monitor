@@ -55,7 +55,7 @@ export const AGENT_GAPS: AgentGap[] = [
     "status": "Closed",
     "capability": "Named knowledge sources",
     "whyMissing": "Resource Graph carries knowledge counts by type only - no URL appears anywhere in an agent properties.",
-    "howToClose": "Closed for Copilot Studio by the knowledge sweep: botcomponents (componenttype 16) read from every environment Dataverse and republished into the one environment the model reads. 4,324 named sources across 515 environments, naming 3,097 agents, swept from all 742 environments the sweep identity can reach. Agent Builder stays uncovered because those agents are never stored in Dataverse. The page carries the sweep date and flags it STALE past a week - a dataset refresh proves the table was read, not that the names are current."
+    "howToClose": "Closed for Copilot Studio by the knowledge sweep: botcomponents (componenttype 16) read from every environment Dataverse and republished into the one environment the model reads. Agent Builder stays uncovered because those agents are never stored in Dataverse. The page carries the sweep date and flags it STALE past a week - a dataset refresh proves the table was read, not that the names are current."
   }
 ]
 
@@ -64,7 +64,7 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 1,
     "source": "Azure Resource Graph",
     "endpoint": "PowerPlatformResources / microsoft.copilotstudio/agents",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Full agent inventory for Copilot Studio and Agent Builder, including topics, tools, knowledge, connectors, sharing, model and orchestration."
   },
@@ -72,7 +72,7 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 2,
     "source": "Azure Resource Graph",
     "endpoint": "PowerPlatformResources / microsoft.powerplatformusage/usagerecords",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Per-resource lastUsed signal. It drives last-used dates and idle and dormant status."
   },
@@ -80,7 +80,7 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 3,
     "source": "Azure Resource Graph",
     "endpoint": "PowerPlatformResources / microsoft.powerplatform/environments",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Environment names, types, regions and managed status."
   },
@@ -88,7 +88,7 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 4,
     "source": "Azure Resource Graph",
     "endpoint": "PowerPlatformResources / agentflows + m365agentflows",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Autonomous agent flows and Microsoft 365 agent flows."
   },
@@ -96,7 +96,7 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 5,
     "source": "Azure Resource Graph",
     "endpoint": "resources / cognitiveservices + machinelearningservices",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Azure AI Foundry accounts, hubs and projects."
   },
@@ -104,31 +104,31 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 6,
     "source": "Microsoft Graph",
     "endpoint": "/copilot/admin/catalog/packages",
-    "result": "Blocked (403)",
+    "result": "Optional",
     "verdict": "Agent 365 only (optional)",
-    "whatItGives": "The Copilot agent registry. Officially requires a Microsoft Agent 365 licence. Agent-Monitor does not need it: Resource Graph gives the same inventory."
+    "whatItGives": "The Copilot package registry requires an Agent 365 licence. Agent Monitor uses Resource Graph instead."
   },
   {
     "sortOrder": 7,
     "source": "Microsoft Graph",
     "endpoint": "/beta/copilot/agents",
-    "result": "Not available (404)",
+    "result": "Not used",
     "verdict": "Agent 365 only (optional)",
-    "whatItGives": "Endpoint does not exist in this tenant. Agent-Monitor does not need it."
+    "whatItGives": "The template does not depend on this beta endpoint."
   },
   {
     "sortOrder": 8,
     "source": "Microsoft Graph",
     "endpoint": "/appCatalogs/teamsApps",
-    "result": "Blocked (403)",
+    "result": "Optional",
     "verdict": "Needs consent",
-    "whatItGives": "Needs AppCatalog.Read.All, which the Azure CLI token cannot issue. Reachable with a dedicated app registration."
+    "whatItGives": "Reading the Teams app catalogue requires AppCatalog.Read.All consent."
   },
   {
     "sortOrder": 10,
     "source": "Microsoft Graph",
     "endpoint": "/v1.0/directoryObjects/getByIds",
-    "result": "Working",
+    "result": "Supported",
     "verdict": "Working",
     "whatItGives": "Resolves agent creator and owner GUIDs to real display names and UPNs. Works with the plain Azure CLI token - no app registration needed."
   },
@@ -136,25 +136,25 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "sortOrder": 11,
     "source": "Dataverse Web API",
     "endpoint": "botcomponents (componenttype 16)",
-    "result": "Working, used",
+    "result": "Scheduled sweep",
     "verdict": "Working",
-    "whatItGives": "The named knowledge sources - the actual SharePoint site, public website, Graph connector or Azure AI Search index each agent reads. Verified as the ONLY place these names exist: an agent's Resource Graph properties expose 67 distinct leaf paths and not one holds a URL. Swept out of band because it means one Dataverse endpoint per environment - 742 here - which Power Query treats as a dynamic data source and the service will not refresh without a gateway. The sweep runs as an application user granted per environment, which also reaches the 92 environments that refuse an interactive admin."
+    "whatItGives": "The sweep reads named knowledge sources from Dataverse in each selected environment. Provision an application user in each and check the sweep log for access errors."
   },
   {
     "sortOrder": 12,
     "source": "Power Platform BAP / PPAPI",
     "endpoint": "environments",
-    "result": "Working, superseded",
+    "result": "Alternative",
     "verdict": "Working",
-    "whatItGives": "Returned the same environment list. Resource Graph gives the same data in one call."
+    "whatItGives": "Resource Graph supplies the environment list for inventory."
   },
   {
     "sortOrder": 13,
     "source": "api.powerplatform.com",
     "endpoint": "resourcequery (inventory API)",
-    "result": "Failed (400)",
-    "verdict": "Failed",
-    "whatItGives": "Documented Power Platform inventory endpoint rejected every api-version tried; Resource Graph is the working equivalent."
+    "result": "Not used",
+    "verdict": "Not used",
+    "whatItGives": "The template uses Resource Graph for Power Platform inventory."
   },
   {
     "sortOrder": 17,
@@ -162,55 +162,55 @@ export const API_COVERAGE: ApiCoverageRow[] = [
     "endpoint": "bots (Agent Builder coverage)",
     "result": "Not available",
     "verdict": "Structural gap",
-    "whatItGives": "Agent Builder agents are not stored in Dataverse at all. Verified: 0 of 171 matched by schemaName and only 4 by display name, so no named knowledge source can ever be retrieved for them by this route. Their grounding is visible at type level only, from Resource Graph."
+    "whatItGives": "Resource Graph provides knowledge types for Agent Builder. The Dataverse sweep cannot supply named sources for these agents."
   },
   {
     "sortOrder": 18,
     "source": "Microsoft Defender",
     "endpoint": "api.security.microsoft.com/api/advancedqueries",
-    "result": "Working from Power BI",
+    "result": "Power BI",
     "verdict": "Working",
-    "whatItGives": "Advanced hunting - the Shadow AI lane. Reads DeviceTvmSoftwareInventory, DeviceProcessEvents and DeviceNetworkEvents to find unsanctioned AI tooling on managed devices. The Web connector signs in with an organizational account, so the token is issued for the signed-in user and the lane works for anyone holding Security Reader - proven by live refreshes returning real device rows. A script token is a different matter: the Azure CLI first-party app carries no AdvancedQuery.Read consent and is refused with 403, so this lane cannot be driven from a script without its own app registration. In the service, tick Skip test connection when setting the credential - Power BI validates a Web source by fetching its registered host and advanced hunting returns 404 at the root. Wired up in FnHunt, which fails soft to an empty table so a refusal here cannot block the rest of the model."
+    "whatItGives": "Advanced hunting reads software, process and network events on onboarded devices. Use an account with hunting access. In the service, select Skip test connection because the host root can return 404. Check access before interpreting empty results."
   },
   {
     "sortOrder": 19,
     "source": "Microsoft Defender",
     "endpoint": "DeviceTvmSoftwareInventory (licensing)",
-    "result": "Working - licensed and onboarded here",
+    "result": "Licence required",
     "verdict": "Working",
-    "whatItGives": "The installed-software layer comes from Defender Vulnerability Management, so it needs Defender for Endpoint P2 or the standalone MDVM add-on. Both are present in this tenant and the layer returns live rows. The limit that remains is coverage, not licensing: only devices actually onboarded to Defender are visible, so unmanaged and BYOD devices are invisible to all three Shadow AI layers - precisely where shadow AI is most likely to live. Read the page as a floor, not a census. A tenant without Defender for Endpoint loses this layer only; the executed and network layers degrade independently and FnHunt returns an empty table rather than failing the refresh."
+    "whatItGives": "Software inventory requires Defender for Endpoint P2 or the standalone Defender Vulnerability Management add-on. Coverage depends on device onboarding and permissions."
   },
   {
     "sortOrder": 20,
     "source": "Microsoft Defender",
     "endpoint": "DeviceTvmSoftwareInventory (matching)",
-    "result": "Working, corrected",
+    "result": "Prefix match",
     "verdict": "Working",
-    "whatItGives": "Software inventory returns package-registry entries, not just installed applications. The first live refresh reported the Cursor editor on a build agent; the real rows were the npm packages node-cli-cursor and restore-cursor. KQL has_any is token-based, so 'cursor' matches inside 'node-cli-cursor'. The installed layer now asks the server for a name PREFIX and FnInstalledMatch refuses to map a row whose name does not lead with a watched term unless its vendor matches, which keeps 'Anysphere Cursor' while dropping the packages. The executed layer was never affected - it matches FileName with in~, which is exact."
+    "whatItGives": "The installed layer matches software by name prefix or vendor to avoid mistaking package names for applications. The executed layer matches exact file names."
   },
   {
     "sortOrder": 21,
     "source": "Azure Resource Graph",
     "endpoint": "PowerPlatformResources / createdIn (inventory completeness)",
-    "result": "Working, verified",
+    "result": "Inventory check",
     "verdict": "Working",
-    "whatItGives": "Audited on 4 September 2026 to confirm the agent inventory really is tenant-wide. Three checks: only 1 of the 12 PowerPlatformResources types holds agents; createdIn returns exactly two values that sum to the total with nothing left over (20,499 Copilot Studio + 171 Copilot Studio Lite = 20,670, no blanks and no third authoring surface); and the lane is scoped by Power Platform Administrator rather than Azure RBAC, so there is no per-subscription blind spot. Agent Builder carries a titleId on exactly the 100 agents that are published, because the identifier is minted at publish. One caveat: paging this export with $skipToken is only stable when the query orders by a UNIQUE column. Ordering by titleId, which is empty on most rows, returned the right total but a wrong split of 20,512/158; ordering by id returned the correct 20,499/171."
+    "whatItGives": "Compare totals by createdIn with the paged inventory. Order by id, not titleId, because drafts can lack a titleId. Copilot Studio Lite identifies Agent Builder."
   },
   {
     "sortOrder": 22,
     "source": "Azure AI Foundry data plane",
     "endpoint": "<project>.services.ai.azure.com/api/projects/*/assistants",
-    "result": "Blocked (401) on 11 of 12 projects",
+    "result": "Role required",
     "verdict": "Needs data-plane role",
-    "whatItGives": "The only endpoint that can count Foundry AGENTS. Resource Graph returns one row per project, so the 94 Foundry rows in the Agent table are projects, not agents, and Agent Count therefore mixes two units. Measured, not assumed: the one project that did authorise returned 3 agents where the inventory counts 1. Enumerating the rest needs an Azure AI data-plane role on every project, which a tenant-wide inventory identity is unlikely to hold. Foundry is also the one lane governed by Azure RBAC rather than an Entra role, so ARG returns only the subscriptions the refresh identity can read - 7 here - and missing subscriptions are absent silently rather than erroring."
+    "whatItGives": "Resource Graph counts projects in readable subscriptions, not individual agents. To enumerate agents, grant the appropriate data-plane role on each project."
   },
   {
     "sortOrder": 24,
     "source": "Microsoft Graph Purview audit query",
     "endpoint": "/v1.0/security/auditLog/queries (sharePointFileOperation, keyword .agent)",
-    "result": "Working, used",
+    "result": "Scheduled collection",
     "verdict": "Working",
-    "whatItGives": "The SharePointAgentLogging inventory lane. A 180-day live query returned 4,991 file-operation records, including 723 .agent events over 64 stable ListItemUniqueId values; latest state was 61 current and 3 deleted or recycled. It needs the AuditLogsQuery.Read.All application role and no Sites.Read.All. The limit is audit retention: a .agent file with no operation inside the lookback window is not observable."
+    "whatItGives": "SharePointAgentLogging uses AuditLogsQuery.Read.All to group .agent file operations by ListItemUniqueId. The latest operation determines the item state. Files without events in the lookback window are not visible."
   }
 ]
 
@@ -222,7 +222,7 @@ export const TELEMETRY_COVERAGE: TelemetryCoverageRow[] = [
     "configuration": "Full",
     "sharing": "Full",
     "usageSignal": "Yes - lastUsed timestamp",
-    "whyNot": "Copilot Studio agents are Dataverse-backed Power Platform resources, so they emit microsoft.powerplatformusage/usagerecords. Verified: 1,648 of 20,354 have ever produced one. Message and user counts are out of scope here: see Analytics Hub."
+    "whyNot": "Copilot Studio agents are Dataverse-backed Power Platform resources, so they emit microsoft.powerplatformusage/usagerecords. Message and user counts are out of scope here: see Analytics Hub."
   },
   {
     "sortOrder": 2,
@@ -231,7 +231,7 @@ export const TELEMETRY_COVERAGE: TelemetryCoverageRow[] = [
     "configuration": "Full",
     "sharing": "Full",
     "usageSignal": "None (see Analytics Hub)",
-    "whyNot": "Declarative agents run inside the Microsoft 365 Copilot host, not the Power Platform runtime, so they emit no Power Platform usage records at all - 0 of 166 matched. Agent-Monitor therefore shows them with no usage signal, so idle and dormant status does not apply to them. Their usage comes from the audit log, which Analytics Hub reads."
+    "whyNot": "Declarative agents run inside the Microsoft 365 Copilot host, not the Power Platform runtime, so they emit no Power Platform usage records at all. Agent-Monitor therefore shows them with no usage signal, so idle and dormant status does not apply to them. Their usage comes from the audit log, which Analytics Hub reads."
   },
   {
     "sortOrder": 3,
@@ -240,7 +240,7 @@ export const TELEMETRY_COVERAGE: TelemetryCoverageRow[] = [
     "configuration": "Partial",
     "sharing": "N/A",
     "usageSignal": "None",
-    "whyNot": "Resource Graph sees Foundry projects but not the agents inside them, and exposes no usage or activity timestamp for them at all - the Power Platform usage-record table only covers Power Platform resources. Verified: 0 of 93 Foundry projects carry any usage or last-activity property. Per-agent inventory needs the Foundry data-plane /assistants API on each project's own endpoint."
+    "whyNot": "Resource Graph sees Foundry projects but not the agents inside them, and exposes no usage or activity timestamp for them at all - the Power Platform usage-record table only covers Power Platform resources. Per-agent inventory needs the Foundry data-plane /assistants API on each project's own endpoint."
   },
   {
     "sortOrder": 4,
@@ -249,7 +249,7 @@ export const TELEMETRY_COVERAGE: TelemetryCoverageRow[] = [
     "configuration": "Full",
     "sharing": "N/A",
     "usageSignal": "Yes - lastUsed timestamp",
-    "whyNot": "Agent flows are Power Automate resources and do emit usage records, but verified only 11 of 564 have ever produced one."
+    "whyNot": "Agent flows are Power Automate resources and can emit usage records."
   }
 ]
 

@@ -56,11 +56,11 @@ Two Power BI builds of one semantic model — **20 tables, 137 measures, 11 page
 | **Power BI project (CSV)** | `pbip\Agent-Monitor.pbip` | The same model and the same report, reading CSV files from a folder instead. For offline or air-gapped review. |
 | **Power BI template** | `template\Agent-Monitor.pbit` | A single-file template of the full 16-page report design, which also keeps the usage pages (Usage & popularity, Copilot interactions, Adoption & activity, Agent analytics). Open it in Power BI Desktop and enter `SourceMode` (Csv or Live), `DataFolder`, `DataverseUrl` and `DateStart` when prompted. The usage pages need the usage tables; for usage at scale, use [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard). |
 | **Power Platform solutions** | `solution\*.zip` | Importable Dataverse solutions for named knowledge sources and SharePoint agent inventory, plus the flow that provisions the application users lane D depends on. |
-| **Anonymised sample data** | `sample-data\agent-monitor-sample-data.zip` | A full demo-tenant extract, every identifying value replaced, so the CSV build opens with real-shaped data and no tenant access. |
+| **Anonymised sample data** | `sample-data\agent-monitor-sample-data.zip` | Explore the CSV build offline without connecting to tenant services. |
 | **The app** | `app\` | A Copilot Managed App version of the report: the same inventory and risk views, plus a **Lifecycle review** (keep, watch, review or retire, from each agent's age, last-used date, risk and owner) and an **Ask** panel. It reads live data through four connectors, and falls back to an anonymised sample. See [`app\README.md`](app/README.md). |
 | **Installer** | `installer\` | A guided installer (browser or terminal) that switches every lane on and deploys the app, after you approve a plan. See [`installer\README.md`](installer/README.md). |
 
-Verified end-to-end against a live Microsoft 365 test tenant.
+Agent Monitor is a deployment template. The previews use anonymised sample data. Connect your own sources and refresh to see your inventory.
 
 > **Evaluating this as an Agent 365 alternative?** Start with **[Required permissions](#required-permissions)** — it lists exactly what each data source needs, who has to grant it, and what you still get if you decline any part of it. Everything is read-only; nothing here can create, change or control an agent.
 >
@@ -128,31 +128,31 @@ The lane letters are unchanged from earlier versions. Lanes C (interaction telem
 [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard); to remove them from an
 existing install, see [Upgrading from an earlier version](docs/deployment.md#upgrading-from-an-earlier-version).
 
-**The semantic model only ever talks to three connectors: Azure Resource Graph, Dataverse and the Defender advanced hunting API.** It never calls Purview, never calls Power Automate, and never touches the 500-plus per-environment Dataverse endpoints. Lanes D and E are *collectors*, not data sources: they run on their own schedule, outside the dataset refresh, and deposit rows into the one Dataverse the model reads like any other table. That indirection is what keeps the whole solution gateway-free.
+**The semantic model only ever talks to three connectors: Azure Resource Graph, Dataverse and the Defender advanced hunting API.** It never calls Purview, never calls Power Automate, and never touches individual environments’ Dataverse endpoints. Lanes D and E are *collectors*, not data sources: they run on their own schedule, outside the dataset refresh, and deposit rows into the one Dataverse the model reads like any other table. That indirection is what keeps the whole solution gateway-free.
 
 > Lanes A, B and F need nothing installed. Lane E uses one `AuditLogsQuery.Read.All` app registration, for the SharePoint agent inventory only; lane D uses its own Dataverse application user. See [Out-of-band collection lanes](#out-of-band-collection-lanes-d-and-e).
 
 
 ### Star schema
 
-| Table | Grain | Rows |
-|---|---|---|
-| `Agent` | one row per agent per environment (unified across all three platforms) — see [The Foundry rows are projects, not agents](#the-foundry-rows-are-projects-not-agents) | 20,764 |
-| `Environment` | Power Platform environment | 769 |
-| `AgentConnector` | agent × connector binding (carries `IsMcpServer`) | 6,357 |
-| `AgentKnowledge` | agent × knowledge source type, from `componentsCounts.knowledgeByType` plus web search. The **only** integration surface Agent Builder agents have — they carry no connectors, tools, flows or triggers at all | 7,982 |
-| `KnowledgeSource` | agent × **named** knowledge source — the actual SharePoint site, website, Graph connector or Azure AI Search index, swept from each environment's Dataverse. Copilot Studio only; see [Lane D](#lane-d--named-knowledge-sources) | ~4,300 |
-| `SharePointAgent` | one row per `.agent` file observed in the configured Purview audit-retention window; latest operation determines current/deleted state | 64 |
-| `AgentFlow` | agent flow / M365 agent flow | 565 |
-| `AzureAIResource` | Azure AI / Foundry resource | 298 |
-| `User` | Entra principal resolved from Microsoft Graph, used to name creators and owners | 114 |
-| `TelemetryCoverage` | which platforms carry a usage signal (ARG `lastUsed`), and which are invisible to it. Per-conversation usage is marked *In Analytics Hub* | reference |
-| `Attention` | the ranked *What needs attention* list on the Overview page | reference |
-| `RiskFactor` / `RiskDetail` | the risk rubric, and the per-agent reasons behind each score | reference |
-| `ApiCoverage` / `AgentGap` | which APIs were reachable, and what Agent 365 gives you that they do not | reference |
-| `ShadowAiCatalog` / `ShadowAiSignal` / `ShadowAiDevice` | the Shadow AI watchlist, and what Defender found against it | see [Shadow AI](#shadow-ai-on-managed-endpoints) |
-| `Date` | date dimension, marked as the model's date table | 1,127 |
-| `Metrics` | measure-only table (137 measures, 11 display folders) | 1 |
+| Table | Grain |
+|---|---|
+| `Agent` | one row per agent per environment (unified across all three platforms) — see [The Foundry rows are projects, not agents](#the-foundry-rows-are-projects-not-agents) |
+| `Environment` | Power Platform environment |
+| `AgentConnector` | agent × connector binding (carries `IsMcpServer`) |
+| `AgentKnowledge` | agent × knowledge source type, from `componentsCounts.knowledgeByType` plus web search. The **only** integration surface Agent Builder agents have — they carry no connectors, tools, flows or triggers at all |
+| `KnowledgeSource` | agent × **named** knowledge source — the actual SharePoint site, website, Graph connector or Azure AI Search index, swept from each environment's Dataverse. Copilot Studio only; see [Lane D](#lane-d--named-knowledge-sources) |
+| `SharePointAgent` | one row per `.agent` file observed in the configured Purview audit-retention window; latest operation determines current/deleted state |
+| `AgentFlow` | agent flow / M365 agent flow |
+| `AzureAIResource` | Azure AI / Foundry resource |
+| `User` | Entra principal resolved from Microsoft Graph, used to name creators and owners |
+| `TelemetryCoverage` | which platforms carry a usage signal (ARG `lastUsed`), and which are invisible to it. Per-conversation usage is marked *In Analytics Hub* |
+| `Attention` | the ranked *What needs attention* list on the Overview page |
+| `RiskFactor` / `RiskDetail` | the risk rubric, and the per-agent reasons behind each score |
+| `ApiCoverage` / `AgentGap` | API capabilities and permission requirements, and what Agent 365 gives you that they do not |
+| `ShadowAiCatalog` / `ShadowAiSignal` / `ShadowAiDevice` | the Shadow AI watchlist, and what Defender found against it |
+| `Date` | date dimension, marked as the model's date table |
+| `Metrics` | measure-only table (137 measures, 11 display folders) |
 
 Relationships: `Agent[EnvironmentId] → Environment`, `AgentConnector[AgentKey] → Agent`, `AgentKnowledge[AgentKey] → Agent`, `KnowledgeSource[AgentKey] → Agent`, `RiskDetail[AgentKey] → Agent`, `Agent[OwnerId] → User`, `AgentFlow[EnvironmentId] → Environment`, `Agent[CreatedDate] → Date` and `Agent[LastUsedDate] → Date` (both inactive, driven by `USERELATIONSHIP`).
 
@@ -160,13 +160,13 @@ Relationships: `Agent[EnvironmentId] → Environment`, `AgentConnector[AgentKey]
 
 ### Agent origin
 
-Roughly five in six agents in this tenant were provisioned by the platform, not authored by a person. Left in, they swamp every ranking, distribution and trend. The `Agent[AgentOrigin]` calculated column splits the estate three ways and is exposed as the first slicer on every page:
+Use the `Agent[AgentOrigin]` slicer to separate human-built agents from platform components when comparing creators, risks or trends.
 
-| Origin | Agents | Meaning |
-|---|---|---|
-| Platform-provisioned | 17,296 | the inventory API reports the null creator GUID — default environment scaffolding, template copies, system bots |
-| Human-built | 3,374 | creator resolved to a real Entra principal |
-| Creator unknown | 94 | no creator recorded at all. Every one is an Azure AI Foundry project: the Foundry control plane simply does not return one |
+| Origin | Meaning |
+|---|---|
+| Platform-provisioned | The inventory reports the all-zero creator GUID, as it can for system bots and template copies. |
+| Human-built | The creator resolves to an Entra principal. |
+| Creator unknown | No creator is recorded. This includes Foundry projects without creator information. |
 
 "Creator unknown" is deliberately **not** folded into either of the other two. Counting it as human inflates the creator league table with agents nobody claims; counting it as platform hides a real API gap.
 
@@ -196,29 +196,15 @@ The semantic model has a `SourceMode` parameter. Every mode lands the same table
 
 ## What it reports on
 
-Current tenant snapshot — live Azure Resource Graph, **4 September 2026**:
+After you connect your sources, the app and report answer these questions using your own data:
 
-| Metric | Value |
+| Question | What to look for |
 |---|---|
-| Total agent surface | **21,329** |
-| Copilot Studio agents | 20,499 |
-| M365 Copilot Agent Builder agents | 171 |
-| Azure AI Foundry projects | 94 |
-| Agent flows | 565 |
-| Power Platform environments | 769 |
-| Azure AI resources | 298 |
-| Active in last 30 days | 2,024 (9.7%) |
-| Never used | 18,302 |
-| Shared with entire tenant | 6,740 |
-| Unauthenticated | 486 |
-| Quarantined | 2 |
-| High risk | 141 |
-| Connector bindings | 6,357 |
-| **MCP server bindings** | **1,666** (75 distinct MCP servers, 1,469 agents) |
-| Distinct agent creators (resolved to real names) | 114 |
-| Human-authored agents | 3,374 |
-| Platform-provisioned agents | 17,296 |
-| Agents with no recorded creator | 94 |
+| What do we have? | Agents by platform and environment, agent flows, Foundry projects and Azure AI resources |
+| Who owns it? | Owners, creators, platform-provisioned agents and missing ownership details |
+| What is active? | Recent activity, idle agents and gaps in last-used data |
+| What needs review? | Tenant-wide sharing, unauthenticated access, quarantine status and risk factors |
+| What can agents reach? | Knowledge sources, connectors and MCP servers |
 
 For per-conversation usage, people and cost, see [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard).
 
@@ -226,11 +212,7 @@ For per-conversation usage, people and cost, see [Analytics Hub](https://github.
 
 ## The app and the report
 
-Connected, the app and the Power BI report read the same sources. The screenshots below come from
-anonymised samples, not a live tenant: the report's from [`sample-data\`](sample-data/), the app's
-from the smaller sample built into it, so their numbers differ. The shapes, volumes and
-distributions are real; the names are not. The app opens on its sample until it's connected, so you
-can click through it before you install anything.
+The app and report use the same sources when connected. These previews use anonymised demo data. The app includes a smaller sample than the [Power BI sample](sample-data/), so the totals differ. You can explore the app before connecting it.
 
 ### Overview
 
@@ -327,37 +309,18 @@ Content-Type: application/json
   "options": { "resultFormat": "objectArray", "$top": 1000 } }
 ```
 
-This returns **every agent in the tenant, across every environment, in one query** — no per-environment iteration, no Dataverse calls, no Agent 365 licence. Resource types available:
+`microsoft.copilotstudio/agents` covers both Copilot Studio and Agent Builder across environments. The inventory query does not need per-environment Dataverse calls or an Agent 365 licence. See [Is the inventory complete?](#is-the-inventory-complete) for coverage checks.
 
-| Type | Rows here |
-|---|---|
-| `microsoft.powerplatformusage/usagerecords` | 32,299 |
-| `microsoft.copilotstudio/agents` | 20,670 |
-| `microsoft.powerautomate/cloudflows` | 10,136 |
-| `microsoft.powerapps/modeldrivenapps` | 9,636 |
-| `microsoft.powerplatformconnector/connectors` | 1,636 |
-| `microsoft.powerapps/canvasapps` | 837 |
-| `microsoft.powerplatform/environments` | 769 |
-| `microsoft.powerautomate/agentflows` | 559 |
-| `microsoft.powerapps/codeapps` | 129 |
-| `microsoft.powerplatform/environmentgroups` | 78 |
-| `microsoft.powerapps/apps` | 19 |
-| `microsoft.powerautomate/m365agentflows` | 6 |
-
-Those 12 types are the whole of `PowerPlatformResources`, and **only one of them holds agents** — which is the first of the three checks behind [Is the inventory complete?](#is-the-inventory-complete).
-
-A tenant-wide census — `mv-expand bag_keys(properties)` across all 20,670 agents, not a sample — shows the resource carries **exactly 31 properties**:
+Agent properties can include:
 
 `displayName, createdIn, createdAt, createdBy, ownerId, environmentId, schemaName, lastPublishedAt, lastUsed, orchestration, model, authentication, channels[], triggers[], flows[], isQuarantined, quarantinedAt, isManaged, isGithubCopilotAgent, isCLIAgent, isWebSearchEnabledForKnowledge, entraAppId, entraAgentId, entraAgentBlueprintId, harness, instructionsCharactersCount, componentsCounts{topics,tools,knowledge,connectedAgents,knowledgeByType{…}}, capabilitiesCounts{…}, sharedWithViewers{userCount,groupCount,entireTenant}, sharedWithEditors{…}, powerPlatformConnectors[{connectorId,operations[]}]`
 
-That census is the reason the *Agent 365 gap* table above can be stated as fact rather than guessed at: if an attribute is not in that list, no ARG query will produce it.
+**Fields used by the template:**
 
-**Four critical field-level findings:**
-
-1. **`createdIn = "Copilot Studio Lite"` identifies M365 Copilot Agent Builder agents.** This is the only way found to separate Agent Builder from Copilot Studio without Agent 365 or Graph scopes `az` cannot issue. `microsoft.copilotstudio/agents` covers both surfaces — 20,497 Studio and 171 Lite.
-2. **`powerPlatformConnectors[].operations[]` entries carry `"type": "MCP"`** — this is how MCP server tool usage is detected across the tenant. Match it with `matches regex '"type":"MCP"'`, **not** `contains`: ARG's `contains` operator works on a tokenised form of the string and silently matches nothing when the needle contains punctuation. Measured over all 6,250 connector bindings, `contains '"type":"MCP"'` returned **0** while `matches regex` and `has` each returned exactly the 1,666 that an `mv-expand`/`op.type == 'MCP'` ground-truth pass returns.
-3. **`entraAgentId` is not `entraAppId`.** The latter is the app registration; the former is the agent's own Entra identity and is the one the Agent 365 registry displays. Both are now collected — 7,226 agents carry an `entraAgentId`.
-4. **`componentsCounts.knowledgeByType` is a bag, not a fixed schema.** Enumerating its keys tenant-wide yields `graphConnectors, dataverseSources, publicSites, files, fileGroups, sharepointSites, powerPlatformConnectors, bingCustomSearch, teamsMessages`. The collector flattens it, which is what makes Graph connector exposure reportable at all.
+1. `createdIn = "Copilot Studio Lite"` identifies M365 Copilot Agent Builder agents.
+2. `powerPlatformConnectors[].operations[]` identifies MCP operations by `"type": "MCP"`. Expand the operations and compare `op.type` to `MCP` to check the bindings.
+3. `entraAgentId` identifies the agent itself. `entraAppId` identifies the app registration.
+4. `componentsCounts.knowledgeByType` is a bag, not a fixed schema. The collector flattens its keys to show source types such as SharePoint sites, files and Graph connectors.
 
 Pagination: 1,000 rows per page; follow `$skipToken` from the response and pass it back in `options.$skipToken`.
 
@@ -443,84 +406,74 @@ Four things the Agent 365 detail pane shows are **not** reachable this way, and 
 
 ### No part of this needs an Agent 365 licence
 
-Every endpoint the collectors actually call is listed in [the endpoint list](#what-the-collectors-call) and none is licence-gated. Nor does anything here read an Agent 365 export. The two Agent-365-gated endpoints that do exist — `GET /copilot/admin/catalog/packages` and `GET /beta/copilot/agents` — appear **only** as documented rows (`Blocked (403)` and `Not available (404)`) in the model's `ApiCoverage` reference table. They are evidence of the gap, not a data source; no measure, column or visual reads from them.
+The [collectors](#what-the-collectors-call) do not call the Agent 365 package registry or read an Agent 365 export. `ApiCoverage` documents API capabilities and prerequisites, not live connection status.
 
 ---
 
 ## Is the inventory complete?
 
-"Complete" is a claim worth testing rather than assuming, so this section records how it was tested and where it genuinely falls short. Verified live against Azure Resource Graph on **4 September 2026**.
+Coverage depends on the sources you enable, the refresh identity’s permissions and the available audit history.
 
-| Platform | Inventory claim | Verdict |
-|---|---|---|
-| Copilot Studio | 20,499 agents | **Complete** — tenant-wide |
-| M365 Copilot Agent Builder | 171 agents | **Complete** — tenant-wide |
-| Azure AI Foundry | 94 rows | See [The Foundry rows are projects, not agents](#the-foundry-rows-are-projects-not-agents) |
+### Check Copilot Studio and Agent Builder coverage
 
-### Why Copilot Studio and Agent Builder are complete
+In Azure Resource Graph, run this query with the same identity used for refresh:
 
-Three independent checks, each of which would have exposed a missing bucket:
+```kusto
+PowerPlatformResources
+| where type =~ 'microsoft.copilotstudio/agents'
+| summarize Agents = count() by AuthoringSurface = tostring(properties.createdIn)
+```
 
-1. **Only one resource type holds agents.** `PowerPlatformResources` exposes 12 types; the other 11 are flows, apps, connectors, environments and usage records. Nothing is hiding in a sibling type.
-2. **`createdIn` has exactly two values and they sum to the total with nothing left over** — 20,499 Copilot Studio + 171 Copilot Studio Lite = 20,670. No blanks, no null bucket, no undiscovered third authoring surface.
-3. **The lane is not RBAC-scoped.** Power Platform Administrator (or Global Reader) returns the whole tenant, so unlike the Foundry lane there is no per-subscription blind spot. All 20,670 resolve to the one tenant, across 639 environments.
-
-`Copilot Studio Lite` is the raw `createdIn` value for Agent Builder; a single line in `Agent.tmdl` relabels it to `M365 Copilot Agent Builder`.
+Compare the counts with the unfiltered inventory by platform. `Copilot Studio Lite` maps to M365 Copilot Agent Builder. Check blank or unexpected values before assuming all agents are classified.
 
 ### Agent Builder gets a `titleId` only when published
 
-Of the 171 agents, **exactly 100 are published and exactly 100 carry a `titleId`** — the two numbers match because the identifier is minted at publish time. This matters because `titleId` is the *only* join key between an Agent Builder agent and its audit records, which arrive under `Copilot.Studio.Declarative.T_<titleId>`. That is the join [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard) uses for Agent Builder usage.
-
-So the 71 unpublished drafts can never be joined to usage. That is correct behaviour rather than a broken join: an unpublished agent cannot be used.
+Unpublished drafts can appear in inventory without a `titleId`. They cannot be joined to audit records using that field.
 
 ### The Foundry rows are projects, not agents
 
-The `Agent` table folds in 94 Azure AI Foundry rows, and **each one is a project, not an agent**. A single project can host many agents, so `Agent Count` mixes two different units and understates Foundry.
+The `Agent` table includes one row per visible Foundry project. A project can contain multiple agents. To enumerate them, you need data-plane access to each project’s `/assistants` endpoint.
 
-This is measurable, not theoretical: a data-plane call to one project (`AgentStage3Demo`) returned **3 agents** where the inventory counts 1.
-
-A true Foundry agent count is not obtainable from the control plane at all. It requires the per-project data plane (`/assistants`), which needs a data-plane role on every project — probing 12 projects returned **11 × `401 PermissionDenied`**. Two consequences worth stating plainly:
-
-- **Foundry is RBAC-scoped.** ARG returns only subscriptions the refresh identity can read — 7 here. Missing subscriptions do not error, they are simply absent.
+- **Foundry is RBAC-scoped.** Resource Graph omits subscriptions the refresh identity cannot read.
 - The measure is deliberately named **`Foundry Agent Projects`** rather than "Foundry agents", and the *Azure AI Foundry* page counts projects and accounts. Read the headline `Agent Count` as **agents + Foundry projects**.
 
 ### What is genuinely missing
 
 | Gap | Scale | Cause |
 |---|---|---|
-| M365 app-based agent surfaces — Personal, Teams Toolkit, Declarative, Custom engine | Unknown here; they show up only as usage in the Purview audit log | No inventory source. Needs `/appCatalogs/teamsApps`, which is `Blocked (403)` — `ApiCoverage` row 8 |
+| M365 app-based agent surfaces — Personal, Teams Toolkit, Declarative, Custom engine | Unknown | This template does not query `/appCatalogs/teamsApps`. That endpoint requires separate consent. |
 | SharePoint agents with no file operation inside audit retention | Unknown | The inventory is reconstructed from SharePoint file-operation records. A `.agent` file with no operation inside the configured lookback leaves no audit evidence, so the report states this as an observed-retention inventory rather than a guaranteed current census |
 | Foundry agents inside projects | Unknown | Data-plane RBAC, above |
 
-> **Method note.** ARG `$skipToken` paging is only stable when the query orders by a *unique* column. An early pass ordered by `titleId` (empty on most rows) and returned the correct total of 20,670 but a wrong split — 20,512 / 158 instead of 20,499 / 171. Ordering by `id` fixed it. A paged export should always be reconciled against a single `summarize`.
+> **Paging:** Order by `id`, not `titleId`, before using `$skipToken`. Non-unique sort keys can distort the platform split even when the total looks right. Reconcile each group with the query above.
 
 ### SharePoint agents
 
 A SharePoint agent is a `.agent` file sitting in a document library. It is not a Power Platform resource, so it belongs to no environment and Azure Resource Graph cannot enumerate it.
 
-This solution reads one signal from the Purview audit-query API: `SharePointAgentLogging` queries `sharePointFileOperation` records for `.agent`, groups by the stable `ListItemUniqueId`, and keeps the latest operation as current/deleted state. The live 180-day run returned **4,991 file-operation records**, **723 `.agent` events**, **64 distinct items**, **61 current** and **3 deleted/recycled**, with no row errors.
+This solution reads one signal from the Purview audit-query API: `SharePointAgentLogging` queries `sharePointFileOperation` records for `.agent`, groups by the stable `ListItemUniqueId`, and keeps the latest operation as current/deleted state.
 
 The **Agents · SharePoint** page shows the complete observed inventory alongside current/deleted state, source application, latest actor and audit event count. Per-conversation usage is not shown here; see [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard).
 
 > This needs no `Sites.Read.All`. It uses the `AuditLogsQuery.Read.All` application role and ships as its own `SharePointAgentLogging` solution with daily and manual flows.
 
-This is an **observed-retention inventory**, not a guaranteed current SharePoint census. A `.agent` file with no file operation inside the configured audit lookback cannot appear. The report preserves that boundary rather than presenting the 64 observed items as proof that no older untouched file exists.
+This is an **observed-retention inventory**, not a guaranteed current SharePoint census. A `.agent` file with no file operation inside the configured audit lookback cannot appear.
 
 ---
 
 ## Telemetry coverage is not uniform
 
-Inventory is complete for Copilot Studio and Agent Builder — see [Is the inventory complete?](#is-the-inventory-complete) for the evidence and for the Foundry caveat. **Usage is not.** Agent-Monitor's only usage signal is the `lastUsed` timestamp that lane A reads from Azure Resource Graph, and not every platform has one:
+Inventory and activity have different [coverage limits](#is-the-inventory-complete). Agent-Monitor reads the `lastUsed` timestamp from Azure Resource Graph, but not every platform provides one:
 
 | Platform | Inventory | Config & sharing | `lastUsed` (lane A) | Per-conversation usage |
 |---|---|---|---|---|
-| Copilot Studio | Full | Full | Yes — 1,993 of 20,499 | In Analytics Hub |
-| M365 Copilot Agent Builder | Full | Full | **None — 0 of 171** | In Analytics Hub |
+| Copilot Studio | Full | Full | Yes | In Analytics Hub |
+| M365 Copilot Agent Builder | Full | Full | None | In Analytics Hub |
 | SharePoint agents | Observed-retention inventory from lane E | File name, site, URL, latest operation and actor | None | — |
 | Azure AI Foundry | **Projects only** — one row per project, not per agent | Partial | None | — |
-| Agent flows | Full | Full | Yes — 16 of 565 | — |
+| Agent flows | Full | Full | Yes | — |
 
-**Why lane A misses Agent Builder.** Declarative agents run inside the Microsoft 365 Copilot host, not the Power Platform runtime, so they never emit a Power Platform usage record — matching all 171 against ARG's usage set on both `botId` and `name` returns zero.
+**Why lane A misses Agent Builder.** Declarative agents run inside the Microsoft 365 Copilot host, not the Power Platform runtime, so they never emit a Power Platform usage record.
 
 So here, *No usage signal* on an Agent Builder agent means *not measurable*, not *not used*. Per-turn usage from the Purview audit log, which does cover Agent Builder, is in [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard). The `TelemetryCoverage` table on the **Setup & coverage** page carries the full matrix.
 
@@ -528,29 +481,15 @@ So here, *No usage signal* on an Agent Builder agent means *not measurable*, not
 
 ## Creator and owner resolution
 
-Creator and owner GUIDs come from the same ARG properties for every platform (`createdBy`, `ownerId`) and resolve through the same `User` dimension — but **the outcome differs sharply by platform**, which is worth knowing before reading the creator pages:
-
-| Platform | Has a creator GUID | Resolves to a named person |
-|---|---|---|
-| M365 Copilot Agent Builder | 171 of 171 | **171 — all of them** |
-| Copilot Studio | 20,499 of 20,499 | 3,162 |
-| Azure AI Foundry | none | none |
-
-Agent Builder resolves completely because every one of those agents was built by a person. Copilot Studio does not, because ~17,000 of its agents are Microsoft first-party or solution-provisioned components carrying the null GUID `00000000-…-000000000000`, relabelled **"System / platform"**. Azure AI Foundry projects carry no creator attribution in ARG at all, so those agents are excluded from creator analysis rather than counted as anonymous.
+`createdBy` and `ownerId` identify creators and owners when available. Both builds label the all-zero GUID **System / platform** before directory lookup. A missing creator is different: Foundry projects without attribution are excluded from creator analysis.
 
 The **cloud build** resolves names from Dataverse `systemusers`; the CSV build uses `POST /v1.0/directoryObjects/getByIds`, which covers the whole directory but is not gateway-free. Names are denormalised onto `Agent` as `CreatedByName` / `OwnerName` / `OwnerUpn`.
-
-Both builds now relabel the null GUID **before** attempting a directory lookup. This matters more than it sounds: the null GUID is not a real principal, so it never resolves in Dataverse or Entra, and 17,299 agents (`createdBy`) and 17,136 (`ownerId`) carry it. Left unhandled, every one of those renders as a blank creator, and the downstream `AgentOrigin` column — which tests for the literal string `"System / platform"` — collapses to blank as well, emptying the *platform-built* card on the overview page.
 
 ---
 
 ## Activity: one signal
 
 An agent's activity comes from one source: the `lastUsed` timestamp on its Azure Resource Graph record, which ARG derives from Power Platform usage records (`microsoft.powerplatformusage/usagerecords`).
-
-| Signal | Source | Coverage |
-|---|---|---|
-| Power Platform usage record | ARG `microsoft.powerplatformusage/usagerecords`, surfaced as `lastUsed` | 1,998 of 20,497 Copilot Studio agents (9.7 %); **0 of 171** Agent Builder |
 
 `Agent[LastActivityAt]` takes `LastUsed`, `DaysSinceLastActivity` measures from it, and `ActivityStatus` bands the result: *Active (7d)*, *Active (30d)*, *Idle (90d)*, *Dormant (90d+)* or *No usage signal*. That is what drives *Active in last 30 days*, *Never used* and the *Shared tenant-wide and never used* risk factor.
 
@@ -562,9 +501,9 @@ Five columns are filled at query time rather than left blank, so a value that ca
 
 | Column | Fallback | Why it happens |
 |---|---|---|
-| `EnvironmentName` | `Unlisted: <environmentId>` | 444 agents reference an environment ARG does not return a row for — usually deleted, or in a geography the signed-in account cannot enumerate |
+| `EnvironmentName` | `Unlisted: <environmentId>` | The referenced environment is absent from the inventory. It may have been deleted or be outside the account’s scope. |
 | `EnvironmentType` | `Unknown` | same cause |
-| `Model` | `Not specified` | 71 agents. Distinct from **`Copilot Studio default`**, which is a real ARG value on 13,088 agents and means *no model was pinned*, not *no data* |
+| `Model` | `Not specified` | The model field is missing. `Copilot Studio default` means no model was pinned. |
 | `KnowledgeSource[AgentDisplayName]` | `Agent no longer in inventory` | Dataverse stores no agent name against a knowledge source, so the name has to be resolved across the relationship. The named-source sweep and the ARG census run at different times, so a source can outlive its agent |
 | `KnowledgeSource[EnvironmentDisplayName]` | the environment resolved from the agent key, else `Unlisted environment: <id>` | same cause. The environment id is recoverable from the agent key even when the agent itself has gone, so the source stays attributable to a tenant location |
 
@@ -611,7 +550,7 @@ Matching resolves **longest term first**, so `Claude Code` maps to its own row r
 
 #### Why the installed layer matches on a prefix
 
-Software inventory contains **package-registry entries, not just installed applications**. The first live refresh of this lane reported the Cursor editor on a build agent; the actual rows were the npm packages `node-cli-cursor` and `restore-cursor`. KQL's `has` is token-based, so `cursor` matches inside `node-cli-cursor`, and a contains-match in M then mapped it onto the watchlist.
+Software inventory includes package names as well as installed applications. A token match for `cursor` can match `node-cli-cursor` without the Cursor editor being installed.
 
 The installed layer therefore asks the server for a **name prefix**, and `FnInstalledMatch` refuses to map a row whose name does not lead with a watched term — unless its **vendor** matches, which still catches something inventoried as `Anysphere Cursor`. The executed layer was never affected: it matches `FileName` with `in~`, which is exact.
 
@@ -670,9 +609,9 @@ Lanes A, B and F refresh directly from Power BI. Lanes D and E cannot, and **bot
 | | Lane D — named knowledge sources | Lane E — SharePoint agent inventory |
 |---|---|---|
 | **What it adds** | Which SharePoint site / website / index each agent reads | Which `.agent` files have been observed, their latest state, names, sites and URLs |
-| **Why Power BI can't read it** | The names live in **one Dataverse per environment** (520+); a computed endpoint is a *dynamic data source*, which the service refuses to refresh | The audit API is asynchronous and `POST`-only, with an Entra audience the Web connector cannot mint; reconstructing latest state also requires paging and grouping hundreds of file operations |
+| **Why Power BI can't read it** | The names live in **one Dataverse per environment**; a computed endpoint is a *dynamic data source*, which the service refuses to refresh | The audit API is asynchronous and `POST`-only, with an Entra audience the Web connector cannot mint; reconstructing latest state also requires paging and grouping file operations |
 | **Permissions** | **No API permissions** — instead a Dataverse application user per environment | `AuditLogsQuery.Read.All` (Application), Global Admin consent; no `Sites.Read.All` |
-| **Collector** | Power Automate cloud flow, daily — **built and running** | Power Automate cloud flow, daily — **built and live-tested** |
+| **Collector** | Daily Power Automate cloud flow | Daily Power Automate cloud flow |
 | **Lands in** | `poc_agentknowledgesources` | `poc_sharepointagents` |
 | **Ships as** | `solution\AgentKnowledgeSourceSweep.zip` | `solution\SharePointAgentLogging.zip` |
 | **Lost if skipped** | Named knowledge sources | The SharePoint agent inventory |
@@ -756,7 +695,7 @@ What it does on each run:
 - The app registration must be registered as a **Power Platform admin management application**, which is what allows a service principal — rather than a signed-in admin — to call `addAppUser` at all.
 - In `Agents` scope mode only, it needs **Reader at the tenant root management group**, because Azure Resource Graph's `PowerPlatformResources` rows are tenant-scoped and carry an empty `subscriptionId`. Subscription-level Reader does not work.
 
-**Choosing a scope, and what it costs.** `Agents` grants only where an agent actually lives; `Dataverse` grants everywhere a Dataverse instance exists and needs no Azure role at all. On the tenant this was built against that is the difference between **639 and 745 environments** — roughly 106 System Administrator grants that buy nothing. The flow never silently falls back between the two, because quietly widening blast radius is exactly the kind of surprise this setting exists to prevent.
+**Choosing a scope.** `Agents` grants access only in environments with agents. `Dataverse` grants access wherever Dataverse exists and needs no Azure role. Review the proposed grants in what-if mode. The flow never switches scope automatically.
 
 Five deliberate design choices are worth knowing:
 
@@ -768,11 +707,9 @@ Five deliberate design choices are worth knowing:
 
 > **Pair the cap with the right reassert mode.** `poc_AU_MaxGrants` trims from the front of the target list, so leaving `poc_AU_ReassertAll` on while capped means the run re-asserts the same leading environments every time and never reaches the tail. To work through a backlog, set it to `false` so the cap applies to the environments that are still missing.
 
-> **Note the privilege, and decide deliberately.** `addAppUser` creates the application user as **System Administrator** — the endpoint offers no lower option. The sweep only ever issues `GET`s, but the grant is broad and applied to hundreds of environments. That is why the flow scopes itself to agent-bearing environments, defaults to what-if, caps a real run, and records every grant in `poc_sweepenvironments` — **that table is your revocation list**. Remember that **deleting the app registration revokes access everywhere at once**.
+> **Note the privilege, and decide deliberately.** `addAppUser` creates the application user as **System Administrator** — the endpoint offers no lower option. The sweep only ever issues `GET`s, but the grant is broad and applies in each selected environment. That is why the flow scopes itself to agent-bearing environments, defaults to what-if, caps a real run, and records every grant in `poc_sweepenvironments` — **that table is your revocation list**. Remember that **deleting the app registration revokes access everywhere at once**.
 
 `poc_sweepenvironments` is also why the sweep does not call global discovery: **discovery under-reports badly for an app-only identity**, returning one environment even with 25 application users granted.
-
-It also closes a coverage gap: sweeping as an interactive admin failed in **92 of 525** environments with `has not been assigned any role`. As an application user, failures went to **0**.
 
 ### Lane E — SharePoint agent inventory
 
@@ -788,7 +725,7 @@ The daily and manual flows both:
 6. Delete stale landing rows only after a successful non-empty query with zero row-write errors.
 7. Write exact run and error counts to `poc_sharepointagentloggingruns` and `poc_sharepointagentloggingerrors`.
 
-The live acceptance run completed with **4,991 records retrieved, 723 `.agent` events, 64 distinct items, 61 current, 3 deleted, 64 rows created and 0 errors**. Power BI reads the result through `SrcSharePointAgent`.
+Power BI reads the results through `SrcSharePointAgent`. Compare the distinct items in the run log with the inventory after refresh.
 
 The boundary is explicit: this is a retention-window observation, not a crawl of every SharePoint library. Increase `poc_SP_LookbackDays` up to the audit service's available retention if older untouched files matter.
 
@@ -880,7 +817,7 @@ Unusually, this lane needs **no API permissions at all** — no Graph scopes, no
 Two things that catch people out:
 
 - **Power Platform Administrator alone is not enough to *read* an environment.** The role lets you *create* the application user; it does not let a service principal read Dataverse without one. This is why a tenant-wide sweep needs a per-environment bootstrap.
-- **The grant is broad and wide-reaching.** Hundreds of System Administrator application users is a real security decision, not a formality. Restrict it to environments that actually hold knowledge-bearing agents, keep a record of every grant as your revocation list, and remember that deleting the app registration revokes everything at once.
+- **The grant is broad and wide-reaching.** Restrict it to environments that actually hold knowledge-bearing agents, keep a record of every grant as your revocation list, and remember that deleting the app registration revokes everything at once.
 
 Skip this lane and every other page still works — you lose only the named knowledge sources. Agent Builder agents are not covered by it in any case.
 
@@ -921,20 +858,19 @@ installer\                     Guided installer: plan, approve, then set up ever
 template\                      The report as a single Power BI template (.pbit)
 docs\                          Deployment guide, architecture diagram, report screenshots (app screenshots in docs\screenshots\app)
 Images\                        The animated app and report previews at the top of this page
-sample-data\                   Anonymised extract so colleagues can run the report without the tenant
+sample-data\                   Anonymised demo data for offline use
 data\                          Local CSV folder the local build reads
 ```
 
 There are two copies of the same report. **`pbip-cloud\Agent-Monitor.pbip`** connects live to
 Azure Resource Graph, Dataverse and Defender advanced hunting — publish it, set the three
 credentials, and it refreshes on a schedule. **`pbip\Agent-Monitor.pbip`** reads CSV files instead,
-and `sample-data\agent-monitor-sample-data.zip` is an anonymised demo-tenant extract that already
-contains the data. Same 11 pages, same measures, same visuals in both.
+and `sample-data\agent-monitor-sample-data.zip` is an anonymised sample for offline use. Same 11 pages, same measures, same visuals in both.
 
 | Path | Use it for |
 |---|---|
 | `pbip-cloud\Agent-Monitor.pbip` | Open in Power BI Desktop, publish, set the three credentials, schedule the refresh |
-| `pbip\Agent-Monitor.pbip` | The same report reading CSV files — open it against the anonymised demo-tenant extract |
+| `pbip\Agent-Monitor.pbip` | The same report reading CSV files — open it against the anonymised sample |
 | `solution\AgentKnowledgeSourceSweep.zip` | Import into Power Platform to turn on lane D (named knowledge sources) |
 | `solution\SharePointAgentLogging.zip` | Import into Power Platform to turn on lane E (SharePoint agent inventory) |
 | `solution\AgentAppUserProvisioning.zip` | Import into Power Platform to grant the lane D app registration an application user in every agent-bearing environment |
@@ -945,11 +881,11 @@ contains the data. Same 11 pages, same measures, same visuals in both.
 
 ## Known limitations
 
-- **M365 app-based agent surfaces have no inventory source.** `/appCatalogs/teamsApps` returns 403 in this tenant — `ApiCoverage` row 8.
+- **M365 app-based agent surfaces are not inventoried through the Teams app catalogue.** See `ApiCoverage` for the permissions required by `/appCatalogs/teamsApps`.
 - **SharePoint inventory is retention-bound.** A `.agent` file with no file operation inside the configured audit lookback is not observable.
 - **Shadow AI needs Defender.** Without an advanced-hunting-capable identity the page renders its watchlist with nothing detected against it, which is indistinguishable from a clean estate.
 - **No per-conversation usage, people or cost.** Activity is ARG's `lastUsed` only, and Agent Builder has none. Usage, value and cost are in [Analytics Hub](https://github.com/microsoft/AnalyticsHub-Dashboard).
-- Agent counts drift by a few rows between runs because the tenant is live.
+- Counts can change between refreshes as agents are created or removed.
 
 ## Licence
 

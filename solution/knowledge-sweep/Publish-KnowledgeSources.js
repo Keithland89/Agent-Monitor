@@ -1,6 +1,6 @@
 // Publish the swept knowledge sources into the one Dataverse the cloud model already reads.
 //
-// Why this exists: the names live in 525 separate Dataverse endpoints, one per environment,
+// Why this exists: each environment has its own Dataverse endpoint,
 // discovered only at refresh time. Power Query treats that as a dynamic data source and the
 // Power BI service refuses to refresh it without an on-premises gateway - the constraint this
 // whole repo is built to avoid. So the sweep happens out of band and lands here, in the single
@@ -311,7 +311,7 @@ async function provisionFlowTables() {
 // The flow upserts against an alternate key, so that key has to be genuinely unique.
 // poc_sourceid is not: a solution imported into many environments keeps its component
 // GUIDs, so the same botcomponentid appears in every environment that has the solution
-// (measured: 197 repeated ids, one of them 13 times, across 4,251 rows). Keying on it
+// installed. Keying on that ID alone
 // would collapse those rows into one and rewrite it once per environment every night.
 // Environment + component is unique, so that pair is materialised into poc_uniquekey.
 async function provisionUpsertKey() {
@@ -393,7 +393,7 @@ async function existingIds() {
   return ids;
 }
 
-// $batch keeps a full replace to ~40 round trips rather than ~7,000.
+// Batch writes to reduce round trips.
 // Dataverse requires modifying operations to sit inside a changeset, and Content-ID must
 // be a MIME part header - emitting it after the blank line makes Dataverse read it as the
 // request line and reject the batch with 0x80060888.

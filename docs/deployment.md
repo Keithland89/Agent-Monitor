@@ -113,9 +113,9 @@ This creates everything the sweep flow, the provisioning flow and the manual swe
 
 It also adds the **`poc_uniquekey`** column and the alternate key on it that identifies a knowledge source across runs, backfilling existing rows.
 
-> **Why not `poc_sourceid`?** `botcomponentid` is *not* unique tenant-wide — importing the same solution into many environments preserves its component GUIDs. Measured on a real tenant: 197 ids repeated across 4,251 rows, one of them 13 times. Keying the upsert on it would collapse those rows into one and rewrite it once per environment every night. `poc_uniquekey` is `environmentid_componentid`, which is unique.
+> **Why not `poc_sourceid`?** `botcomponentid` is *not* unique tenant-wide — importing the same solution into many environments preserves its component GUIDs. Keying the upsert on it would collapse those rows into one and rewrite it once per environment every night. `poc_uniquekey` is `environmentid_componentid`, which is unique.
 
-> **Why the flow does not address rows *by* that key.** The Dataverse connector's `UpdateRecord` only accepts a primary-key GUID. Passing alternate-key syntax such as `poc_uniquekey='…'` is rejected by the connector gateway with an IIS *File or directory not found* page — verified in testing, where the identical URL called directly against the Web API returns `200`/`204` in every encoding form. So the flow reads a `poc_uniquekey` → GUID index once at the start of the run and updates by real GUID. The alternate key still earns its place: it is what stops a duplicate row ever being created.
+> **Why the flow does not address rows *by* that key.** The Dataverse connector's `UpdateRecord` only accepts a primary-key GUID. Passing alternate-key syntax such as `poc_uniquekey='…'` is rejected by the connector gateway with an IIS *File or directory not found* page. So the flow reads a `poc_uniquekey` → GUID index once at the start of the run and updates by real GUID. The alternate key still earns its place: it is what stops a duplicate row ever being created.
 
 These tables are deliberately **not** shipped inside the solution zip. A flow can reference tables outside its own solution, and creating them through the Web API is a path this repo has exercised end to end, whereas hand-authored entity XML cannot be verified short of an import.
 
@@ -123,7 +123,7 @@ These tables are deliberately **not** shipped inside the solution zip. A flow ca
 
 This is the part people are most surprised by.
 
-**Dataverse has no tenant-wide service principal.** A service principal can read an environment only where an *application user* record exists in that environment, and being a Power Platform Administrator does not change that — the identity must be provisioned into each environment individually. With 500+ environments that is not a manual job, so it ships as a solution: **`solution\AgentAppUserProvisioning.zip`**.
+**Dataverse has no tenant-wide service principal.** A service principal can read an environment only where an *application user* record exists in that environment, and being a Power Platform Administrator does not change that — the identity must be provisioned into each environment individually. To automate provisioning, import **`solution\AgentAppUserProvisioning.zip`**.
 
 Import it, then:
 
@@ -182,9 +182,9 @@ What the flow does:
 5. **Verifies the grant** by signing in to that environment as the service principal and calling `WhoAmI`. `addAppUser` answers `200` optimistically, so this is the only trustworthy signal; anything that cannot be verified is written to `poc_knowledgesweeperror` instead of being recorded as a success.
 6. **Writes the manifest** into `poc_sweepenvironment`, which is the list the daily sweep iterates. It reads the manifest rather than calling global discovery because **discovery under-reports badly for an app-only identity** — with 25 application users granted it still returned one environment.
 
-> **Note the privilege, and decide deliberately.** `addAppUser` creates the application user as **System Administrator** — the endpoint offers no lower-privilege option. The collector only ever issues `GET`s, but the grant itself is broad and is applied to hundreds of environments. Mitigations: the flow scopes itself to agent-bearing environments, defaults to what-if, caps a real run, and keeps `poc_sweepenvironment` as your revocation list. Remember that **deleting the app registration revokes access everywhere at once**.
+> **Note the privilege, and decide deliberately.** `addAppUser` creates the application user as **System Administrator** — the endpoint offers no lower-privilege option. The collector only ever issues `GET`s, but the grant itself is broad and applies in each selected environment. Mitigations: the flow scopes itself to agent-bearing environments, defaults to what-if, caps a real run, and keeps `poc_sweepenvironment` as your revocation list. Remember that **deleting the app registration revokes access everywhere at once**.
 
-**Why bother:** sweeping as an interactive admin failed in **92 of 525** environments with *"the user has not been assigned any role"* — the admin is present but unprivileged. As an application user, failures went to **0**.
+An interactive admin may have no Dataverse role in an environment. Check `WhoAmI` and the error log for each environment before you rely on the sweep.
 
 ### 4. Import the solution and turn the flow on
 
@@ -225,11 +225,11 @@ node solution\knowledge-sweep\Publish-KnowledgeSources.js --publish
 | `KS_CLIENT_SECRET` | Its client secret |
 | `KS_DATAVERSE_URL` | Target environment for the landing table |
 
-Without the `KS_*` variables the sweep falls back to your signed-in Azure CLI identity, which is fine for a one-off run but hits the 92-environment gap above.
+Without the `KS_*` variables the sweep falls back to your signed-in Azure CLI identity, which can only read environments where it has the required Dataverse role.
 
 ### 6. Verify
 
-Open the **Risk · Knowledge reach** page and check that named sources appear. The `Knowledge Source Freshness` measure reads `2026-09-03 (today)`, `(3d ago)`, `(33d ago - STALE)` past a week, or `Never collected`.
+Open the **Risk · Knowledge reach** page and check that named sources appear. `Knowledge Source Freshness` shows the collection date and age, flags data older than a week as `STALE`, or shows `Never collected`.
 
 > **Two ways to keep it fresh.** The shipped flow runs daily once you turn it on in step 4; the Node collector below is the manual alternative for a bootstrap or a backfill. If you only ever run the manual path, the published rows are a point-in-time snapshot — the freshness measure is what makes that visible.
 
@@ -298,7 +298,7 @@ Check the latest `poc_SharePointAgentLoggingRun` row:
 - `poc_currentagents + poc_deletedagents` should equal `poc_agentsfound`
 - `poc_rowerrors` should be zero
 
-The acceptance run in the source tenant returned **4,991 records, 723 `.agent` events, 64 distinct items, 61 current and 3 deleted/recycled**, with zero errors.
+Compare the distinct item count with the current and deleted items in the same run. Investigate any row errors before refreshing the report.
 
 The table is deliberately an **observed-retention inventory**. A `.agent` file with no file operation inside the lookback window cannot be inferred from the audit log and will not appear.
 

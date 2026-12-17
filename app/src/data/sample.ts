@@ -142,7 +142,7 @@ export function sampleDataset(t: SampleTexts): Dataset {
     rows: rows[l.id] ?? 0,
     detail:
       l.id === 'shadow' && rows.shadow === 0
-        ? 'The sample ships no Defender rows: the source tenant returned 403 for advanced hunting.'
+        ? 'The sample does not include Defender detections.'
         : undefined,
   }))
   return buildDataset(raw, {

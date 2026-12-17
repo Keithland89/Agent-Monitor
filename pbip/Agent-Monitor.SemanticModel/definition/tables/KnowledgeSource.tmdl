@@ -72,7 +72,7 @@ table KnowledgeSource
 		lineageTag: 60aa1f2b-ec50-459d-a495-46c2e197093f
 		summarizeBy: none
 
-	/// When the out-of-band sweep that produced this row ran. Power BI refreshes from Dataverse, not from the 520 environments, so this - not the dataset refresh time - is the true age of the named-source data.
+	/// When the out-of-band sweep that produced this row ran. Power BI refreshes from Dataverse, not from each source environment, so this - not the dataset refresh time - is the true age of the named-source data.
 	column CollectedAt
 		dataType: dateTime
 		isHidden

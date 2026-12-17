@@ -86,7 +86,7 @@
 <text x="1556" y="688" font-size="18" font-weight="600" fill="#0078D4" text-anchor="middle">Dataverse landing table</text>
 <text x="1556" y="719" font-size="15" font-weight="400" fill="#1b1b1b" text-anchor="middle">poc_sharepointagents</text>
 <text x="1556" y="740" font-size="15" font-weight="400" fill="#1b1b1b" text-anchor="middle"></text>
-<text x="1556" y="761" font-size="15" font-weight="400" fill="#1b1b1b" text-anchor="middle">64 observed: 61 current, 3 deleted</text>
+<text x="1556" y="761" font-size="15" font-weight="400" fill="#1b1b1b" text-anchor="middle">Current and deleted .agent files</text>
 <line x1="1556" y1="808" x2="1556" y2="856" stroke="#107C10" stroke-width="2" marker-end="url(#h107C10)"/>
 <text x="2000" y="150" font-size="14" font-weight="600" fill="#5C2D91" text-anchor="middle">F · SHADOW AI ON ENDPOINTS</text>
 <rect x="1808" y="166" width="384" height="180" rx="10" fill="#E8DAEF" stroke="#5C2D91" stroke-width="2"/>
